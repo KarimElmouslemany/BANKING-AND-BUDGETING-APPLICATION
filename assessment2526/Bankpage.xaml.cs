@@ -198,7 +198,7 @@ public partial class BankPage : ContentPage
             else
             {
                 ATM_map.MoveToRegion(MapSpan.FromCenterAndRadius(new Location(location.Latitude, location.Longitude), Distance.FromKilometers(10))); // moves the map to the location that has been set in the (location settings on the phone)
-                await retreving_ATM_info();
+                await retreving_ATM_info(location.Latitude, location.Longitude);
 
             }
 
@@ -210,25 +210,26 @@ public partial class BankPage : ContentPage
         }
     }
 
-    public async Task retreving_ATM_info()
+    public async Task retreving_ATM_info(double Latitude, double Longitude)
     {
         var client = new HttpClient();
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(
+            "BankingBudgetingApp/1.0 (+https://github.com/KarimElmouslemany/BANKING-AND-BUDGETING-APPLICATION)"
+        );
         ATM_map.Pins.Clear();
-        string query = $"[out:json][timeout:25];node[\"amenity\"=\"atm\"](51.28,-0.51,51.70,0.33);out 50;"; // the quarry that returns ATMS in a JSON format with a timeout of 25  and that will find a maximum of  50 ATMs that are in the London area 
+        string query = $"[out:json][timeout:25];node[\"amenity\"=\"atm\"](around:10000,{Latitude},{Longitude});out 50;"; // the quarry that returns ATMS in a JSON format with a timeout of 25  and that will find a maximum of  50 ATMs that are in the London area 
         string url = $"https://overpass-api.de/api/interpreter?data={Uri.EscapeDataString(query)}"; // this the endpoint that is used get the ATMs(from open streetmaap)
         for (int i = 0; i < 5; i++)
         {
-
             try
             {
-
                 json = await client.GetStringAsync(url); // if waits for the API to  return the 50 ATMS 
                 if (!string.IsNullOrEmpty(json)) // if the API returned empty it breaks the loop and try again
                 {
                     break;
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 if (i == 4) // if its on its 4 attempt then it just throws this message to the users
                 {
@@ -240,7 +241,6 @@ public partial class BankPage : ContentPage
 
         var doc = JsonDocument.Parse(json); // gets json response from the API
         var elements = doc.RootElement.GetProperty("elements"); // finds the property that has the the ATM results 
-
         foreach (var element in elements.EnumerateArray()) // loops through the ATM results one at a time and gets the lat and lon property. 
         {
 
